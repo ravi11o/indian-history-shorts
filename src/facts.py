@@ -202,7 +202,7 @@ def pick_fact(cfg: dict, used_hashes: set[str], rng: random.Random, shorter: boo
         log.info("Trying '%s' (passage %s)", art["title"], ph)
 
         speed = float(cfg["tts"].get("speed", 1.0))
-        lo, hi = (50, 65) if shorter else (65, 90)
+        lo, hi = (45, 60) if shorter else (58, 80)
         prompt = _script_prompt(art["title"], para, lang, f"{round(lo * speed)}-{round(hi * speed)}")
         data = ask_json(prompt, cfg)
         if not data.get("usable") or int(data.get("interest") or 0) < 7:
@@ -229,7 +229,7 @@ def pick_fact(cfg: dict, used_hashes: set[str], rng: random.Random, shorter: boo
             log.info("  rejected: unexpected characters in script: %s", "".join(foreign[:10]))
             continue
         n_words = len(narration.split())
-        if n_words < 0.85 * round(lo * speed):
+        if n_words < 0.7 * round(lo * speed):   # rough guard only; real length is checked after voice-over
             log.info("  rejected: narration too short (%d words)", n_words)
             continue
 

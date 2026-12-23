@@ -43,4 +43,4 @@ youtube:
   tags: [Indian History, भारतीय इतिहास, History Facts, Shorts, India, Itihas]
 
 wikipedia:
-  max_attempts: 8            # passages tried per run before giving up
+  max_attempts: 12           # passages tried per run before giving up
