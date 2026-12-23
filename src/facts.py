@@ -109,10 +109,11 @@ def numbers_in(s: str) -> set[str]:
 # ---------------------------------------------------------------- prompts
 def _script_prompt(article: str, passage: str, lang: str, words: str) -> str:
     language = LANG_NAMES[lang]
-    return f"""You write scripts for 20-40 second YouTube Shorts about Indian history.
+    return f"""You write scripts for 20-40 second YouTube Shorts about Indian history, the Indian armed forces (including Indian soldiers
+in both World Wars and UN peacekeeping), and India's contributions to the world.
 
 Below is a passage from the English Wikipedia article "{article}".
-Choose ONE concrete, interesting, verifiable fact from it.
+Choose ONE concrete, interesting, verifiable fact from it that involves India or Indians.
 
 STRICT RULES:
 - "quote": copy 1-2 complete consecutive sentences from the passage EXACTLY, character for character, that state the fact.
@@ -122,9 +123,14 @@ STRICT RULES:
 - Write all numbers with Western digits (0-9) and copy them exactly from the quote. Use the same calendar (BCE/CE) as the quote.
 - Neutral, respectful, educational tone. Do not take sides on religious or communal topics, and avoid glorifying violence.
 - GOOD facts: concrete events, battles, rulers and their deeds, empires, buildings and monuments, inventions, science,
-  trade, travellers, famous firsts, records, numbers that surprise a general audience.
+  trade, travellers, famous firsts, records, numbers that surprise a general audience; acts of bravery and gallantry
+  awards of Indian soldiers; rescue/evacuation and humanitarian missions; India's achievements in space, science,
+  medicine, agriculture, diplomacy and sport that made India proud.
+- Tell military history with respect for all soldiers: celebrate courage and achievement without insulting or
+  demeaning any country, people or community, and without graphic violence.
 - REJECT (return {{"usable": false}}): religious doctrine or theology, internal details of sects, rituals, caste,
-  disputes between scholars/historiography, dating debates, modern politics, or anything that only specialists would find interesting.
+  disputes between scholars/historiography, dating debates, party politics, elections, politicians' controversies,
+  ongoing or disputed recent conflicts (after 2015), or anything that only specialists would find interesting.
 - "interest": rate 1-10 how surprising/engaging this fact is for a general Indian YouTube audience. Be strict.
 
 Write in {language}:
@@ -160,8 +166,14 @@ Return ONLY JSON: {{"supported": true or false, "problems": ["..."]}}"""
 def pick_fact(cfg: dict, used_hashes: set[str], rng: random.Random, shorter: bool = False) -> Fact:
     lang = cfg["language"]
     topics = load_topics()
-    pool = [(era, t) for era, titles in topics.items() for t in titles]
-    rng.shuffle(pool)
+    # pick a category first (all categories equally likely), then an article inside it
+    remaining = {era: rng.sample(titles, len(titles)) for era, titles in topics.items() if titles}
+    pool = []
+    while remaining:
+        era = rng.choice(list(remaining))
+        pool.append((era, remaining[era].pop()))
+        if not remaining[era]:
+            del remaining[era]
 
     attempts = 0
     for era, title in pool:
@@ -179,7 +191,7 @@ def pick_fact(cfg: dict, used_hashes: set[str], rng: random.Random, shorter: boo
         log.info("Trying '%s' (passage %s)", art["title"], ph)
 
         speed = float(cfg["tts"].get("speed", 1.0))
-        lo, hi = (45, 60) if shorter else (55, 80)
+        lo, hi = (50, 65) if shorter else (65, 90)
         prompt = _script_prompt(art["title"], para, lang, f"{round(lo * speed)}-{round(hi * speed)}")
         data = ask_json(prompt, cfg)
         if not data.get("usable") or int(data.get("interest") or 0) < 7:
@@ -194,6 +206,11 @@ def pick_fact(cfg: dict, used_hashes: set[str], rng: random.Random, shorter: boo
             if letters and latin / letters > 0.15:
                 log.info("  rejected: narration is not in %s (%.0f%% Latin letters)", lang, 100 * latin / letters)
                 continue
+        script_all = " ".join([data.get("title", ""), narration, " ".join(data.get("captions", []))])
+        foreign = re.findall(r"[^\u0900-\u097F\u0020-\u007E\u00A0-\u00FF\u2010-\u206F\s]", script_all)
+        if foreign:
+            log.info("  rejected: unexpected characters in script: %s", "".join(foreign[:10]))
+            continue
         n_words = len(narration.split())
         if n_words < 0.85 * round(lo * speed):
             log.info("  rejected: narration too short (%d words)", n_words)

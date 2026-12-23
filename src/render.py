@@ -19,13 +19,17 @@ UI = {
         "brand": "भारत का इतिहास", "source": "स्रोत", "follow": "रोज़ एक नया तथ्य",
         "eras": {"ancient": "प्राचीन भारत", "early_medieval": "पूर्व-मध्यकालीन भारत",
                  "medieval": "मध्यकालीन भारत", "mughal": "प्रारंभिक आधुनिक भारत",
-                 "british": "औपनिवेशिक भारत"},
+                 "british": "औपनिवेशिक भारत", "world_wars": "विश्व युद्ध में भारतीय सेना",
+                 "modern_military": "भारतीय सशस्त्र सेनाएँ", "peacekeeping": "संयुक्त राष्ट्र शांति मिशन",
+                 "global_contributions": "विश्व को भारत का योगदान"},
     },
     "en": {
         "brand": "Indian History", "source": "Source", "follow": "A new fact every day",
         "eras": {"ancient": "Ancient India", "early_medieval": "Early Medieval India",
                  "medieval": "Medieval India", "mughal": "Early Modern India",
-                 "british": "Colonial India"},
+                 "british": "Colonial India", "world_wars": "Indian Army in the World Wars",
+                 "modern_military": "Indian Armed Forces", "peacekeeping": "UN Peacekeeping",
+                 "global_contributions": "India's Gift to the World"},
     },
 }
 SAFFRON = (255, 153, 51)

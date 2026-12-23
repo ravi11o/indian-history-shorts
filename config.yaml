@@ -35,7 +35,7 @@ video:
 llm:
   order: [gemini, groq]      # tried in this order; groq only used if GROQ_API_KEY is set
   gemini_models: [gemini-flash-latest, gemini-flash-lite-latest]   # tried in order (busy/unavailable -> next)
-  groq_model: llama-3.3-70b-versatile
+  groq_models: [openai/gpt-oss-120b, llama-3.3-70b-versatile]   # backup provider, tried in order
 
 youtube:
   category_id: "27"          # Education

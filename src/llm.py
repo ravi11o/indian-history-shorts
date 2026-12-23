@@ -64,7 +64,8 @@ def ask_json(prompt: str, cfg: dict) -> dict:
             for m in cfg["llm"]["gemini_models"]:
                 providers.append((f"gemini:{m}", lambda p, m=m: _gemini(p, m)))
         if name == "groq" and os.environ.get("GROQ_API_KEY"):
-            providers.append(("groq", lambda p: _groq(p, cfg["llm"]["groq_model"])))
+            for m in cfg["llm"]["groq_models"]:
+                providers.append((f"groq:{m}", lambda p, m=m: _groq(p, m)))
     if not providers:
         raise SystemExit("No LLM key configured: set GEMINI_API_KEY (and optionally GROQ_API_KEY).")
 

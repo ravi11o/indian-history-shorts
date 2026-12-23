@@ -14,7 +14,8 @@ WIKI_API = "https://en.wikipedia.org/w/api.php"
 BAD_NAME = re.compile(
     r"logo|icon|flag_of|symbol|commons-|wiki|question_book|ambox|edit-clear|padlock|folder|"
     r"disambig|portal|lock-|crystal|nuvola|stub|signature|audio|speaker|increase|decrease|"
-    r"blank|placeholder|coat_of_arms|emblem|seal_of|red_pog|location_dot|star_of",
+    r"blank|placeholder|coat_of_arms|emblem|seal_of|red_pog|location_dot|star_of|hitler|nazi|swastika|"
+    r"corpse|dead_bod|massacre_victims|execution",
     re.I,
 )
 OK_EXT = (".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp")
