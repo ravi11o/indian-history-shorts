@@ -117,8 +117,10 @@ Choose ONE concrete, interesting, verifiable fact from it that involves India or
 
 STRICT RULES:
 - "quote": copy 1-2 complete consecutive sentences from the passage EXACTLY, character for character, that state the fact.
-- "narration", "title" and "captions" must be written ENTIRELY in {language} – translate and retell the fact in your own
-  words; never paste the English quote into them (a short proper name or a famous quoted phrase may stay in English).
+- "narration", "title" and "captions" must be in natural, everyday {language} as people actually speak it in India:
+  retell the fact in your own words. English words commonly used in Hindi conversation are welcome where they sound
+  natural (e.g. आर्मी/army, मिशन, सैटेलाइट, रिकॉर्ड, टीम, ब्रिगेड, ऑपरेशन, मेडल) – but never paste English
+  sentences or long English phrases from the quote (a famous quoted line or a proper name may stay in English).
 - Everything in the narration, title and captions must be supported by "quote" alone. Add NO outside facts, numbers, names or embellishment.
 - Write all numbers with Western digits (0-9) and copy them exactly from the quote. Use the same calendar (BCE/CE) as the quote.
   Write units and abbreviations in {language} words (e.g. "200 गज", not "200 yd (180 m)").
@@ -209,10 +211,16 @@ def pick_fact(cfg: dict, used_hashes: set[str], rng: random.Random, shorter: boo
 
         narration = data.get("narration", "")
         if lang != "en":
-            latin = len(re.findall(r"[A-Za-z]", narration))
-            letters = len(re.findall(r"\w", narration))
-            if letters and latin / letters > 0.15:
-                log.info("  rejected: narration is not in %s (%.0f%% Latin letters)", lang, 100 * latin / letters)
+            # common English words are fine; pasted English sentences / mostly-English scripts are not
+            words = narration.split()
+            latin_words = [w for w in words if re.search(r"[A-Za-z]", w)]
+            longest_run = run = 0
+            for w in words:
+                run = run + 1 if re.search(r"[A-Za-z]", w) else 0
+                longest_run = max(longest_run, run)
+            if longest_run >= 6 or (words and len(latin_words) / len(words) > 0.35):
+                log.info("  rejected: too much English (run of %d English words, %d/%d words English)",
+                         longest_run, len(latin_words), len(words))
                 continue
         script_all = " ".join([data.get("title", ""), narration, " ".join(data.get("captions", []))])
         foreign = re.findall(r"[^\u0900-\u097F\u0020-\u007E\u00A0-\u00FF\u2010-\u206F\s]", script_all)
