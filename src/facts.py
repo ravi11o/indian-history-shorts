@@ -121,11 +121,15 @@ STRICT RULES:
   words; never paste the English quote into them (a short proper name or a famous quoted phrase may stay in English).
 - Everything in the narration, title and captions must be supported by "quote" alone. Add NO outside facts, numbers, names or embellishment.
 - Write all numbers with Western digits (0-9) and copy them exactly from the quote. Use the same calendar (BCE/CE) as the quote.
+  Write units and abbreviations in {language} words (e.g. "200 गज", not "200 yd (180 m)").
 - Neutral, respectful, educational tone. Do not take sides on religious or communal topics, and avoid glorifying violence.
 - GOOD facts: concrete events, battles, rulers and their deeds, empires, buildings and monuments, inventions, science,
   trade, travellers, famous firsts, records, numbers that surprise a general audience; acts of bravery and gallantry
   awards of Indian soldiers; rescue/evacuation and humanitarian missions; India's achievements in space, science,
   medicine, agriculture, diplomacy and sport that made India proud.
+- For soldiers, wars, peacekeeping and India's contributions, choose facts that make Indians proud: bravery,
+  gallantry awards, victories, rescues, achievements, firsts. Use a setback or defeat only if the fact itself is about
+  courage or sacrifice.
 - Tell military history with respect for all soldiers: celebrate courage and achievement without insulting or
   demeaning any country, people or community, and without graphic violence.
 - REJECT (return {{"usable": false}}): religious doctrine or theology, internal details of sects, rituals, caste,
@@ -151,15 +155,19 @@ PASSAGE:
 
 def _check_prompt(quote: str, fact: dict) -> str:
     return f"""You are a strict fact-checker. SOURCE is a quote from Wikipedia. SCRIPT is a video script (may be in Hindi).
-Does the SCRIPT (title, narration, captions) state ANYTHING that is not supported by SOURCE, or that contradicts it?
-Rhetorical hooks and generic phrases like "did you know" are fine. Any added name, number, date, place, cause, superlative or claim is NOT fine.
+
+Step 1: list EVERY factual claim made in the SCRIPT title, narration and captions (each name of a person, unit,
+regiment, brigade, place, date, number, event, cause, result, superlative or description). Translate each to English.
+Step 2: for each claim, decide if SOURCE explicitly states it. A name or detail that SOURCE does not contain is
+NOT supported, even if it is true in reality. Rhetorical questions and phrases like "did you know" are not claims.
 
 SOURCE: \"\"\"{quote}\"\"\"
 SCRIPT title: {fact['title']}
 SCRIPT narration: {fact['narration']}
 SCRIPT captions: {fact['captions']}
 
-Return ONLY JSON: {{"supported": true or false, "problems": ["..."]}}"""
+Return ONLY JSON: {{"claims": [{{"claim": "...", "supported": true}}], "supported": true or false, "problems": ["unsupported claims"]}}
+"supported" must be false if ANY claim is unsupported."""
 
 
 # ---------------------------------------------------------------- main entry
@@ -225,8 +233,9 @@ def pick_fact(cfg: dict, used_hashes: set[str], rng: random.Random, shorter: boo
         if extra_numbers:
             log.info("  rejected: numbers not in quote: %s", extra_numbers)
             continue
-        verdict = ask_json(_check_prompt(quote, data), cfg)
-        if not verdict.get("supported"):
+        verdict = ask_json(_check_prompt(quote, data), cfg, prefer="groq")   # independent model
+        claims = verdict.get("claims") or []
+        if not verdict.get("supported") or any(not c.get("supported") for c in claims):
             log.info("  rejected by fact-check: %s", verdict.get("problems"))
             continue
 

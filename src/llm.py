@@ -56,10 +56,15 @@ def _parse_json(text: str) -> dict:
     return json.loads(text)
 
 
-def ask_json(prompt: str, cfg: dict) -> dict:
-    """Send a prompt, get a JSON object back. Tries each configured provider with retries."""
+def ask_json(prompt: str, cfg: dict, prefer: str | None = None) -> dict:
+    """Send a prompt, get a JSON object back. Tries each configured provider with retries.
+    `prefer` moves a provider to the front (e.g. an independent model for fact-checking)."""
     providers = []
-    for name in cfg["llm"]["order"]:
+    order = list(cfg["llm"]["order"])
+    if prefer in order:
+        order.remove(prefer)
+        order.insert(0, prefer)
+    for name in order:
         if name == "gemini" and os.environ.get("GEMINI_API_KEY"):
             for m in cfg["llm"]["gemini_models"]:
                 providers.append((f"gemini:{m}", lambda p, m=m: _gemini(p, m)))
