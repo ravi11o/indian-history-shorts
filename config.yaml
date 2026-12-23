@@ -34,7 +34,7 @@ video:
 
 llm:
   order: [gemini, groq]      # tried in this order; groq only used if GROQ_API_KEY is set
-  gemini_model: gemini-flash-latest
+  gemini_models: [gemini-flash-latest, gemini-flash-lite-latest]   # tried in order (busy/unavailable -> next)
   groq_model: llama-3.3-70b-versatile
 
 youtube:

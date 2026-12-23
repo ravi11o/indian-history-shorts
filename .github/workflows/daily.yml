@@ -3,6 +3,8 @@ name: Daily short
 on:
   schedule:
     - cron: "35 18 * * *"      # 00:05 IST – makes the video for the NEXT day
+    - cron: "35 21 * * *"      # 03:05 IST – retry if the first run failed (no-op if a video exists)
+    - cron: "35 0 * * *"       # 06:05 IST – second retry
   workflow_dispatch:
     inputs:
       date:

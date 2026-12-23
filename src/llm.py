@@ -59,19 +59,25 @@ def ask_json(prompt: str, cfg: dict) -> dict:
     providers = []
     for name in cfg["llm"]["order"]:
         if name == "gemini" and os.environ.get("GEMINI_API_KEY"):
-            providers.append(("gemini", lambda p: _gemini(p, cfg["llm"]["gemini_model"])))
+            for m in cfg["llm"]["gemini_models"]:
+                providers.append((f"gemini:{m}", lambda p, m=m: _gemini(p, m)))
         if name == "groq" and os.environ.get("GROQ_API_KEY"):
             providers.append(("groq", lambda p: _groq(p, cfg["llm"]["groq_model"])))
     if not providers:
         raise SystemExit("No LLM key configured: set GEMINI_API_KEY (and optionally GROQ_API_KEY).")
 
     errors = []
+    waits = [10, 30, 60]
     for name, fn in providers:
-        for attempt in range(3):
+        for attempt, wait in enumerate(waits, 1):
             try:
                 return _parse_json(fn(prompt))
             except (LLMError, json.JSONDecodeError, KeyError) as e:
-                errors.append(f"{name}#{attempt + 1}: {e}")
-                log.warning("LLM %s failed (attempt %d): %s", name, attempt + 1, e)
-                time.sleep(5 * (attempt + 1))
+                msg = str(e).split("\n")[0][:160]
+                errors.append(f"{name}#{attempt}: {msg}")
+                log.warning("LLM %s failed (attempt %d): %s", name, attempt, msg)
+                if " 404" in msg or " 400" in msg:   # model missing / bad request: next model
+                    break
+                if attempt < len(waits):
+                    time.sleep(wait)
     raise LLMError("All LLM providers failed:\n" + "\n".join(errors))
