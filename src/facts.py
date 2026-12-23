@@ -24,6 +24,15 @@ SKIP_SECTIONS = {
     "gallery", "explanatory notes", "works cited", "popular culture", "historiography",
 }
 LANG_NAMES = {"hi": "Hindi (Devanagari script)", "en": "English"}
+# Passages about these are skipped outright (communally sensitive / graphic), whatever the AI thinks.
+SENSITIVE = re.compile(
+    r"plunder|loot|sack(?:ed|ing)? (?:of|the)|desecrat|iconoclas|(?:destr\w+|demoli\w+|raz\w+) (?:\w+ ){0,3}(?:temples?|mosques?|shrines?)|"
+    r"(?:temples?|mosques?|shrines?) (?:\w+ ){0,3}(?:destr\w+|demoli\w+|razed)|massacr|forced(?:ly)? conver|jizya|"
+    r"communal|riot|pogrom|genocide|beheaded|impaled|flayed|rape|slave",
+    re.I,
+)
+# A Devanagari vowel sign / nukta / virama right after a space or at the start is broken text.
+BROKEN_DEVANAGARI = re.compile(r"(?:^|\s)[\u0900-\u0903\u093A-\u094F\u0951-\u0957\u0962\u0963]")
 
 
 @dataclass
@@ -136,6 +145,7 @@ STRICT RULES:
 - Tell military history with respect for all soldiers: celebrate courage and achievement without insulting or
   demeaning any country, people or community, and without graphic violence.
 - REJECT (return {{"usable": false}}): religious doctrine or theology, internal details of sects, rituals, caste,
+  temple or mosque destruction, plunder, forced conversions, Hindu–Muslim or any communal conflict, massacres,
   disputes between scholars/historiography, dating debates, party politics, elections, politicians' controversies,
   ongoing or disputed recent conflicts (after 2015), or anything that only specialists would find interesting.
 - "interest": rate 1-10 how surprising/engaging this fact is for a general Indian YouTube audience. Be strict.
@@ -194,7 +204,8 @@ def pick_fact(cfg: dict, used_hashes: set[str], rng: random.Random, shorter: boo
         art = fetch_article(title)
         if not art:
             continue
-        paras = [p for p in paragraphs(art["text"]) if passage_hash(art["title"], p) not in used_hashes]
+        paras = [p for p in paragraphs(art["text"])
+                 if passage_hash(art["title"], p) not in used_hashes and not SENSITIVE.search(p)]
         if not paras:
             continue
         para = rng.choice(paras)
@@ -211,6 +222,17 @@ def pick_fact(cfg: dict, used_hashes: set[str], rng: random.Random, shorter: boo
             used_hashes.add(ph)
             continue
 
+        for key in ("title", "narration"):
+            data[key] = unicodedata.normalize("NFC", data.get(key, ""))
+        data["captions"] = [unicodedata.normalize("NFC", c) for c in data.get("captions", [])]
+        if SENSITIVE.search(data.get("quote", "")):
+            log.info("  rejected: sensitive topic in quote")
+            used_hashes.add(ph)
+            continue
+        script_all_ = " ".join([data["title"], data["narration"], *data["captions"]])
+        if BROKEN_DEVANAGARI.search(script_all_):
+            log.info("  rejected: malformed Hindi text (detached vowel sign/nukta)")
+            continue
         narration = data.get("narration", "")
         if lang != "en":
             # common English words are fine; pasted English sentences / mostly-English scripts are not
