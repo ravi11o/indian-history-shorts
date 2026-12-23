@@ -42,5 +42,9 @@ youtube:
   contains_synthetic_media: true   # AI voice -> YouTube "altered or synthetic content" label
   tags: [Indian History, भारतीय इतिहास, History Facts, Shorts, India, Itihas]
 
+checks:
+  strict_fact_check: false   # true = reject scripts the AI checker flags; false = only warn in the review issue
+  min_words: 0               # 0 = no word-count rule (the 20–40 s voice-over length is always enforced)
+
 wikipedia:
   max_attempts: 12           # passages tried per run before giving up

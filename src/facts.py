@@ -41,6 +41,7 @@ class Fact:
     image_query: str
     passage_hash: str
     image_titles: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)   # AI fact-checker notes, shown in the review issue
 
     @property
     def permalink(self) -> str:
@@ -228,8 +229,9 @@ def pick_fact(cfg: dict, used_hashes: set[str], rng: random.Random, shorter: boo
         if foreign:
             log.info("  rejected: unexpected characters in script: %s", "".join(foreign[:10]))
             continue
+        checks = cfg.get("checks", {})
         n_words = len(narration.split())
-        if n_words < 0.7 * round(lo * speed):   # rough guard only; real length is checked after voice-over
+        if checks.get("min_words") and n_words < checks["min_words"]:
             log.info("  rejected: narration too short (%d words)", n_words)
             continue
 
@@ -242,11 +244,20 @@ def pick_fact(cfg: dict, used_hashes: set[str], rng: random.Random, shorter: boo
         if extra_numbers:
             log.info("  rejected: numbers not in quote: %s", extra_numbers)
             continue
-        verdict = ask_json(_check_prompt(quote, data), cfg, prefer="groq")   # independent model
-        claims = verdict.get("claims") or []
-        if not verdict.get("supported") or any(not c.get("supported") for c in claims):
-            log.info("  rejected by fact-check: %s", verdict.get("problems"))
+        warnings: list[str] = []
+        try:
+            verdict = ask_json(_check_prompt(quote, data), cfg, prefer="groq")   # independent model
+            claims = verdict.get("claims") or []
+            warnings = [c.get("claim", "") for c in claims if not c.get("supported")]
+            if not verdict.get("supported") and not warnings:
+                warnings = [str(p) for p in verdict.get("problems") or []] or ["checker marked the script unsupported"]
+        except Exception as e:  # the checker is advisory; never block a video on it
+            warnings = [f"AI fact-check could not run ({type(e).__name__}) – please check the script yourself"]
+        if warnings and checks.get("strict_fact_check"):
+            log.info("  rejected by fact-check: %s", warnings)
             continue
+        if warnings:
+            log.info("  fact-check warnings (shown in review issue): %s", warnings)
 
         log.info("  accepted: %s", quote[:120])
         return Fact(
@@ -256,6 +267,6 @@ def pick_fact(cfg: dict, used_hashes: set[str], rng: random.Random, shorter: boo
             captions=[c.strip() for c in data["captions"] if c.strip()][:5],
             hashtags=[h.lstrip("#").replace(" ", "") for h in data.get("hashtags", [])][:6],
             image_query=data.get("image_query", art["title"]),
-            passage_hash=ph, image_titles=art["images"],
+            passage_hash=ph, image_titles=art["images"], warnings=warnings,
         )
     raise RuntimeError("Could not find a verifiable fact this run (all attempts rejected).")

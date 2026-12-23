@@ -56,6 +56,12 @@ def issue_body(fact: Fact, video_id: str | None, target: date, publish_at: datet
     links = (f"▶️ Preview: https://youtu.be/{video_id}  ·  ✏️ Studio: https://studio.youtube.com/video/{video_id}/edit"
              if video_id else "_(dry run – not uploaded)_")
     caps = "\n".join(f"{n}. {c}" for n, c in enumerate(fact.captions, 1))
+    warn = ""
+    if fact.warnings:
+        warn = ("\n> [!WARNING]\n> **AI fact-checker: these points are NOT stated in the quote – check them before approving:**\n"
+                + "\n".join(f"> - {w}" for w in fact.warnings) + "\n")
+    else:
+        warn = "\n✅ AI fact-checker: every claim in the script is supported by the quote.\n"
     imgs = "\n".join(f"- [{i.file}]({i.page}) – {i.artist} ({i.license})" for i in images) or "- (none – gradient background)"
     if publish_at:
         head = f"**Goes live automatically: {publish_at:%a %d %b %Y, %I:%M %p %Z}**"
@@ -70,6 +76,7 @@ def issue_body(fact: Fact, video_id: str | None, target: date, publish_at: datet
 
 {links}
 
+{warn}
 ### Verify the fact
 > {fact.quote}
 
@@ -145,7 +152,7 @@ def run(target: date | None, no_upload: bool, force: bool = False) -> None:
     tags = list(dict.fromkeys([*cfg["youtube"]["tags"], *fact.hashtags, fact.article]))
     (work / "metadata.json").write_text(json.dumps({
         "title": title, "description": desc, "tags": tags, "publish_at": publish_at.isoformat() if publish_at else None,
-        "fact": {k: v for k, v in fact.__dict__.items() if k != "image_titles"},
+        "fact": {k: v for k, v in fact.__dict__.items() if k != "image_titles"},  # includes warnings
     }, ensure_ascii=False, indent=2), encoding="utf-8")
 
     if no_upload:
