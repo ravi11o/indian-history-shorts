@@ -116,6 +116,8 @@ Choose ONE concrete, interesting, verifiable fact from it.
 
 STRICT RULES:
 - "quote": copy 1-2 complete consecutive sentences from the passage EXACTLY, character for character, that state the fact.
+- "narration", "title" and "captions" must be written ENTIRELY in {language} – translate and retell the fact in your own
+  words; never paste the English quote into them (a short proper name or a famous quoted phrase may stay in English).
 - Everything in the narration, title and captions must be supported by "quote" alone. Add NO outside facts, numbers, names or embellishment.
 - Write all numbers with Western digits (0-9) and copy them exactly from the quote. Use the same calendar (BCE/CE) as the quote.
 - Neutral, respectful, educational tone. Do not take sides on religious or communal topics, and avoid glorifying violence.
@@ -183,6 +185,18 @@ def pick_fact(cfg: dict, used_hashes: set[str], rng: random.Random, shorter: boo
         if not data.get("usable") or int(data.get("interest") or 0) < 7:
             log.info("  skipped: not usable / not interesting enough (interest=%s)", data.get("interest"))
             used_hashes.add(ph)
+            continue
+
+        narration = data.get("narration", "")
+        if lang != "en":
+            latin = len(re.findall(r"[A-Za-z]", narration))
+            letters = len(re.findall(r"\w", narration))
+            if letters and latin / letters > 0.15:
+                log.info("  rejected: narration is not in %s (%.0f%% Latin letters)", lang, 100 * latin / letters)
+                continue
+        n_words = len(narration.split())
+        if n_words < 0.85 * round(lo * speed):
+            log.info("  rejected: narration too short (%d words)", n_words)
             continue
 
         quote = data.get("quote", "").strip()
