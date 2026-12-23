@@ -23,18 +23,23 @@ def _gemini_tts(text: str, cfg: dict, out: Path) -> None:
     prompt = t["gemini_style"].format(language=language) + "\n\n" + text
     last = None
     for model in t["gemini_models"]:
-        r = http().post(
-            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-            params={"key": os.environ["GEMINI_API_KEY"]},
-            json={
-                "contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": {
-                    "responseModalities": ["AUDIO"],
-                    "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": t["gemini_voice"]}}},
+        try:
+            r = http().post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                params={"key": os.environ["GEMINI_API_KEY"]},
+                json={
+                    "contents": [{"parts": [{"text": prompt}]}],
+                    "generationConfig": {
+                        "responseModalities": ["AUDIO"],
+                        "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": t["gemini_voice"]}}},
+                    },
                 },
-            },
-            timeout=180,
-        )
+                timeout=180,
+            )
+        except Exception as e:  # timeouts / connection errors -> next model, then edge fallback
+            last = f"{model}: {type(e).__name__}"
+            log.warning("Gemini TTS failed – %s", last)
+            continue
         if r.status_code != 200:
             last = f"{model}: {r.status_code} {r.text[:200]}"
             log.warning("Gemini TTS failed – %s", last)

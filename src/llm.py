@@ -6,6 +6,8 @@ import os
 import re
 import time
 
+import requests
+
 from .common import http, log
 
 
@@ -20,7 +22,7 @@ def _gemini(prompt: str, model: str) -> str:
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0.4, "responseMimeType": "application/json"},
     }
-    r = http().post(url, params={"key": key}, json=body, timeout=120)
+    r = http().post(url, params={"key": key}, json=body, timeout=90)
     if r.status_code != 200:
         raise LLMError(f"Gemini {r.status_code}: {r.text[:300]}")
     data = r.json()
@@ -72,7 +74,7 @@ def ask_json(prompt: str, cfg: dict) -> dict:
         for attempt, wait in enumerate(waits, 1):
             try:
                 return _parse_json(fn(prompt))
-            except (LLMError, json.JSONDecodeError, KeyError) as e:
+            except (LLMError, json.JSONDecodeError, KeyError, requests.RequestException) as e:
                 msg = str(e).split("\n")[0][:160]
                 errors.append(f"{name}#{attempt}: {msg}")
                 log.warning("LLM %s failed (attempt %d): %s", name, attempt, msg)
