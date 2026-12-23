@@ -131,9 +131,9 @@ def run(target: date | None, no_upload: bool, force: bool = False) -> None:
             fact = None
             continue
         images = find_images(fact.image_titles, fact.image_query, work / "images", article=fact.article)
-        if len(images) >= 2:
+        if len(images) >= 1:
             break
-        log.info("Only %d image(s) for this fact – trying another one", len(images))
+        log.info("No usable image for this fact – trying another one")
         fact = None
     if fact is None:
         raise RuntimeError("Could not produce a fact with good narration length and images.")
