@@ -79,7 +79,9 @@ def ask_json(prompt: str, cfg: dict, prefer: str | None = None) -> dict:
     for name, fn in providers:
         for attempt, wait in enumerate(waits, 1):
             try:
-                return _parse_json(fn(prompt))
+                result = _parse_json(fn(prompt))
+                log.info("  (answer from %s)", name)
+                return result
             except (LLMError, json.JSONDecodeError, KeyError, requests.RequestException) as e:
                 msg = str(e).split("\n")[0][:160]
                 errors.append(f"{name}#{attempt}: {msg}")

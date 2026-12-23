@@ -141,7 +141,8 @@ STRICT RULES:
 
 Write in {language}:
 - "title": catchy but accurate, max 60 characters, no emojis.
-- "narration": {words} words, spoken voice-over. Begin with a short hook (a question or surprising statement). End with a one-line takeaway about THIS fact (no generic filler like "history has many interesting aspects").
+- "narration": {words} words, spoken voice-over. Begin with a short hook (a question or surprising statement). End with one short line that adds meaning to THIS specific fact. Never end with generic filler such as
+  "यह इतिहास का महत्वपूर्ण हिस्सा है", "इतिहास के पन्नों में…", "यह बहुत रोचक है" or "history has many interesting aspects".
 - "captions": 3 to 5 short on-screen lines (each max 38 characters) summarising the narration in order.
 - "year_label": the year/period the fact belongs to, as written in the quote (e.g. "1526" or "3rd century BCE"); translate words into {language} but keep the digits. Empty string if none.
 - "hashtags": 4-6 hashtags (without #), mixing {language} and English.
