@@ -119,18 +119,22 @@ STRICT RULES:
 - Everything in the narration, title and captions must be supported by "quote" alone. Add NO outside facts, numbers, names or embellishment.
 - Write all numbers with Western digits (0-9) and copy them exactly from the quote. Use the same calendar (BCE/CE) as the quote.
 - Neutral, respectful, educational tone. Do not take sides on religious or communal topics, and avoid glorifying violence.
-- If the passage has no clear, self-contained fact (or is mainly about historiography, disputes between scholars, or modern politics), return {{"usable": false}}.
+- GOOD facts: concrete events, battles, rulers and their deeds, empires, buildings and monuments, inventions, science,
+  trade, travellers, famous firsts, records, numbers that surprise a general audience.
+- REJECT (return {{"usable": false}}): religious doctrine or theology, internal details of sects, rituals, caste,
+  disputes between scholars/historiography, dating debates, modern politics, or anything that only specialists would find interesting.
+- "interest": rate 1-10 how surprising/engaging this fact is for a general Indian YouTube audience. Be strict.
 
 Write in {language}:
 - "title": catchy but accurate, max 60 characters, no emojis.
-- "narration": {words} words, spoken voice-over. Begin with a short hook (a question or surprising statement). End with a one-line takeaway.
+- "narration": {words} words, spoken voice-over. Begin with a short hook (a question or surprising statement). End with a one-line takeaway about THIS fact (no generic filler like "history has many interesting aspects").
 - "captions": 3 to 5 short on-screen lines (each max 38 characters) summarising the narration in order.
 - "year_label": the year/period the fact belongs to, as written in the quote (e.g. "1526" or "3rd century BCE"); translate words into {language} but keep the digits. Empty string if none.
 - "hashtags": 4-6 hashtags (without #), mixing {language} and English.
-Also give "image_query": 2-5 English keywords to find a relevant historical painting, map, coin or monument photo on Wikimedia Commons.
+Also give "image_query": 2-5 English keywords naming the main PERSON, PLACE, MONUMENT or EVENT of the fact (e.g. "Raja Ram Mohan Roy", "Battle of Plassey", "Qutb Minar") – used to find portraits, paintings, maps or photos.
 
 Return ONLY JSON:
-{{"usable": true, "quote": "...", "title": "...", "narration": "...", "captions": ["..."], "year_label": "...", "hashtags": ["..."], "image_query": "..."}}
+{{"usable": true, "interest": 8, "quote": "...", "title": "...", "narration": "...", "captions": ["..."], "year_label": "...", "hashtags": ["..."], "image_query": "..."}}
 
 PASSAGE:
 \"\"\"{passage}\"\"\"
@@ -176,8 +180,8 @@ def pick_fact(cfg: dict, used_hashes: set[str], rng: random.Random, shorter: boo
         lo, hi = (45, 60) if shorter else (55, 80)
         prompt = _script_prompt(art["title"], para, lang, f"{round(lo * speed)}-{round(hi * speed)}")
         data = ask_json(prompt, cfg)
-        if not data.get("usable"):
-            log.info("  LLM: passage not usable")
+        if not data.get("usable") or int(data.get("interest") or 0) < 7:
+            log.info("  skipped: not usable / not interesting enough (interest=%s)", data.get("interest"))
             used_hashes.add(ph)
             continue
 

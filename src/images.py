@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import html
 import re
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -67,26 +68,52 @@ def _acceptable(p: dict) -> dict | None:
     }
 
 
+def _api(api: str, params: dict, tries: int = 4) -> dict:
+    """GET a MediaWiki API, retrying when the search cluster says it is busy."""
+    for attempt in range(tries):
+        r = http().get(api, params={"format": "json", "formatversion": 2, **params}, timeout=60)
+        r.raise_for_status()
+        data = r.json()
+        if "error" not in data:
+            return data
+        log.warning("Wiki API busy (%s) – retry %d", data["error"].get("code"), attempt + 1)
+        time.sleep(5 * (attempt + 1))
+    return {}
+
+
 def _commons_search(query: str, limit: int = 15) -> list[str]:
-    r = http().get(COMMONS_API, params={
-        "action": "query", "format": "json", "formatversion": 2, "list": "search",
-        "srsearch": f"{query} filetype:bitmap", "srnamespace": 6, "srlimit": limit,
-    }, timeout=60)
-    r.raise_for_status()
-    return [s["title"] for s in r.json()["query"]["search"]]
+    data = _api(COMMONS_API, {"action": "query", "list": "search", "srsearch": f"{query} filetype:bitmap",
+                              "srnamespace": 6, "srlimit": limit})
+    return [s["title"] for s in data.get("query", {}).get("search", [])]
 
 
-def find_images(article_images: list[str], query: str, out_dir: Path, want: int = 4) -> list[Img]:
+def _related_lead_images(query: str, limit: int = 8) -> list[str]:
+    """Main images of Wikipedia articles matching the query (portraits, monuments, maps…)."""
+    data = _api(WIKI_API, {"action": "query", "generator": "search", "gsrsearch": query, "gsrlimit": limit,
+                           "prop": "pageimages", "piprop": "name"})
+    pages = sorted(data.get("query", {}).get("pages", []), key=lambda p: p.get("index", 99))
+    return [f"File:{p['pageimage']}" for p in pages if p.get("pageimage")]
+
+
+def find_images(article_images: list[str], query: str, out_dir: Path, want: int = 4,
+                article: str = "") -> list[Img]:
     out_dir.mkdir(parents=True, exist_ok=True)
     names = [t for t in article_images if t.lower().endswith(OK_EXT) and not BAD_NAME.search(t)]
     candidates = [c for c in map(_acceptable, _info(names, WIKI_API)) if c] if names else []
-    if len(candidates) < want:
+    # fallbacks, best first: lead images of related articles, then Commons file search
+    sources = [lambda: _related_lead_images(f"{query} {article}".strip()), lambda: _related_lead_images(article),
+               lambda: _commons_search(query), lambda: _commons_search(article)]
+    for src in sources:
+        if len(candidates) >= want:
+            break
         try:
-            extra = [t for t in _commons_search(query) if not BAD_NAME.search(t)]
             seen = {c["file"] for c in candidates}
-            candidates += [c for c in map(_acceptable, _info(extra, COMMONS_API)) if c and c["file"] not in seen]
-        except Exception as e:  # search is best-effort
-            log.warning("Commons search failed: %s", e)
+            extra = [t for t in dict.fromkeys(src()) if t not in seen and not BAD_NAME.search(t)
+                     and t.lower().endswith(OK_EXT)]
+            if extra:
+                candidates += [c for c in map(_acceptable, _info(extra, WIKI_API)) if c and c["file"] not in seen]
+        except Exception as e:  # every fallback is best-effort
+            log.warning("Image search step failed: %s", e)
 
     imgs: list[Img] = []
     s = http()

@@ -109,7 +109,7 @@ def run(target: date | None, no_upload: bool, force: bool = False) -> None:
     dmin, dmax = cfg["duration"]["min_seconds"], cfg["duration"]["max_seconds"]
 
     fact, dur, shorter = None, 0.0, False
-    for _ in range(4):
+    for _ in range(5):
         fact = pick_fact(cfg, used, rng, shorter=shorter)
         audio = work / "narration.mp3"
         dur = synthesize(fact.narration, cfg, audio)
@@ -118,15 +118,19 @@ def run(target: date | None, no_upload: bool, force: bool = False) -> None:
             dur = speed_up(work / "raw_narration.mp3", audio, float(cfg["tts"].get("speed", 1.0)) * over * 1.01)
         total = LEAD + dur + TAIL
         log.info("Narration %.1fs → video %.1fs", dur, total)
-        if dmin <= total <= dmax:
-            break
         used.add(fact.passage_hash)
-        shorter = total > dmax
+        if not dmin <= total <= dmax:
+            shorter = total > dmax
+            fact = None
+            continue
+        images = find_images(fact.image_titles, fact.image_query, work / "images", article=fact.article)
+        if len(images) >= 2:
+            break
+        log.info("Only %d image(s) for this fact – trying another one", len(images))
         fact = None
     if fact is None:
-        raise RuntimeError("Could not produce narration within the duration limits.")
+        raise RuntimeError("Could not produce a fact with good narration length and images.")
 
-    images = find_images(fact.image_titles, fact.image_query, work / "images")
     video = work / "video.mp4"
     render(images=[i.path for i in images], title=fact.title, captions=fact.captions,
            year_label=fact.year_label, era=fact.era, article=fact.article, narration_audio=audio,
