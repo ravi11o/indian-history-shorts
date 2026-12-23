@@ -1,7 +1,7 @@
 [
   {
     "date": "2026-12-24",
-    "status": "pending",
+    "status": "rejected",
     "video_id": "vGRpCQArQ8Q",
     "issue": 1,
     "publish_at": null,
@@ -10,5 +10,17 @@
     "quote": "The expeditions into the Indian plains and the plunder extracted from the sacking of lucrative Hindu temples in the Gangetic Plain, gave Muhammad access to a vast amount of treasure that was collected in Ghazni which, according to the chronicler Juzjani based on the authority of Muhammad's comptroller, included 60,000 kg (1500 mann) of jewels.",
     "title": "गै ़नी में कितना खजाना पहुंचा था?",
     "passage_hash": "d0676d69eeb07768"
+  },
+  {
+    "date": "2026-12-24",
+    "status": "pending",
+    "video_id": "nm-SeyrAUsY",
+    "issue": 2,
+    "publish_at": null,
+    "article": "Neutral Nations Repatriation Commission",
+    "revid": 1294943366,
+    "quote": "Instead of a cumbersome five-nations custody, the commission's decisions were to be supervised by Indian forces and an Indian chairman.",
+    "title": "कोरियाई युद्ध में भारतीय सेना की खास भूमिका",
+    "passage_hash": "1c3fcde0aff2fd80"
   }
 ]
