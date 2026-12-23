@@ -1,0 +1,208 @@
+# English Wikipedia article titles the bot draws facts from.
+# Each article yields many facts (one paragraph per video), so this list lasts years.
+# Add/remove titles freely. Era labels are shown on screen.
+
+ancient:
+  - Vedic period
+  - Mahajanapadas
+  - Magadha
+  - Haryanka dynasty
+  - Shishunaga dynasty
+  - Nanda Empire
+  - Gautama Buddha
+  - Mahavira
+  - Achaemenid conquest of the Indus Valley
+  - Indian campaign of Alexander the Great
+  - Battle of the Hydaspes
+  - Taxila
+  - Maurya Empire
+  - Chandragupta Maurya
+  - Chanakya
+  - Bindusara
+  - Ashoka
+  - Kalinga War
+  - Edicts of Ashoka
+  - Pillars of Ashoka
+  - Megasthenes
+  - Shunga Empire
+  - Satavahana dynasty
+  - Indo-Greek Kingdom
+  - Menander I
+  - Kharavela
+  - Kushan Empire
+  - Kanishka
+  - Western Satraps
+  - Gupta Empire
+  - Samudragupta
+  - Chandragupta II
+  - Kumaragupta I
+  - Skandagupta
+  - Aryabhata
+  - Kalidasa
+  - Sushruta Samhita
+  - Nalanda mahavihara
+  - Ajanta Caves
+  - Ellora Caves
+  - Sangam period
+  - Chera dynasty
+  - Pandya dynasty
+  - Pallava dynasty
+  - Narasimhavarman I
+  - Vakataka dynasty
+  - Harsha
+  - Xuanzang
+  - Chalukya dynasty
+  - Pulakeshin II
+  - Rashtrakuta dynasty
+  - Pala Empire
+  - Gurjara-Pratihara dynasty
+  - Umayyad campaigns in India
+
+early_medieval:
+  - Chola dynasty
+  - Rajaraja I
+  - Rajendra I
+  - Brihadisvara Temple, Thanjavur
+  - Western Chalukya Empire
+  - Hoysala Empire
+  - Kakatiya dynasty
+  - Rudrama Devi
+  - Eastern Ganga dynasty
+  - Konark Sun Temple
+  - Paramara dynasty
+  - Chandela dynasty
+  - Khajuraho Group of Monuments
+  - Mahmud of Ghazni
+  - Muhammad of Ghor
+  - Prithviraj Chauhan
+  - First Battle of Tarain
+  - Second Battle of Tarain
+
+medieval:
+  - Delhi Sultanate
+  - Qutb ud-Din Aibak
+  - Qutb Minar
+  - Iltutmish
+  - Razia Sultana
+  - Balban
+  - Alauddin Khalji
+  - Mongol invasions of India
+  - Muhammad bin Tughluq
+  - Firuz Shah Tughlaq
+  - Sack of Delhi (1398)
+  - Lodi dynasty
+  - Sikandar Lodi
+  - Vijayanagara Empire
+  - Krishnadevaraya
+  - Hampi
+  - Battle of Talikota
+  - Bahmani Sultanate
+  - Mahmud Gawan
+  - Deccan sultanates
+  - Gol Gumbaz
+  - Ahom kingdom
+  - Lachit Borphukan
+  - Battle of Saraighat
+  - Rana Sanga
+  - Vasco da Gama
+  - Portuguese India
+  - Guru Nanak
+
+mughal:
+  - Mughal Empire
+  - Babur
+  - First Battle of Panipat
+  - Battle of Khanwa
+  - Humayun
+  - Sher Shah Suri
+  - Sur Empire
+  - Grand Trunk Road
+  - Akbar
+  - Second Battle of Panipat
+  - Fatehpur Sikri
+  - Birbal
+  - Todar Mal
+  - Battle of Haldighati
+  - Maharana Pratap
+  - Rani Durgavati
+  - Jahangir
+  - Nur Jahan
+  - Shah Jahan
+  - Taj Mahal
+  - Red Fort
+  - Dara Shikoh
+  - Aurangzeb
+  - Shivaji
+  - Battle of Pratapgarh
+  - Maratha Confederacy
+  - Peshwa
+  - Baji Rao I
+  - Guru Gobind Singh
+  - Khalsa
+  - Banda Singh Bahadur
+  - Nader Shah's invasion of the Mughal Empire
+  - Koh-i-Noor
+  - Third Battle of Panipat
+  - Jai Singh II
+  - Jantar Mantar, Jaipur
+  - Kingdom of Mysore
+  - Hyder Ali
+  - Tipu Sultan
+  - Sikh Empire
+  - Ranjit Singh
+
+british:
+  - East India Company
+  - Battle of Plassey
+  - Robert Clive
+  - Battle of Buxar
+  - Treaty of Allahabad
+  - Anglo-Mysore wars
+  - Anglo-Maratha wars
+  - Anglo-Sikh wars
+  - Permanent Settlement
+  - Doctrine of lapse
+  - Great Trigonometrical Survey
+  - Raja Ram Mohan Roy
+  - Brahmo Samaj
+  - Ishwar Chandra Vidyasagar
+  - Savitribai Phule
+  - Indian Rebellion of 1857
+  - Mangal Pandey
+  - Rani of Jhansi
+  - Tatya Tope
+  - Bahadur Shah Zafar
+  - Government of India Act 1858
+  - British Raj
+  - History of rail transport in India
+  - Great Famine of 1876–1878
+  - Indian National Congress
+  - Dadabhai Naoroji
+  - Swami Vivekananda
+  - Bal Gangadhar Tilak
+  - Gopal Krishna Gokhale
+  - Partition of Bengal (1905)
+  - Swadeshi movement
+  - Ghadar Movement
+  - Champaran Satyagraha
+  - Rowlatt Act
+  - Jallianwala Bagh massacre
+  - Non-cooperation movement
+  - Chauri Chaura incident
+  - Simon Commission
+  - Lala Lajpat Rai
+  - Bhagat Singh
+  - Salt March
+  - Round Table Conferences (India)
+  - Poona Pact
+  - Government of India Act 1935
+  - Quit India Movement
+  - Subhas Chandra Bose
+  - Indian National Army
+  - Royal Indian Navy mutiny
+  - Bengal famine of 1943
+  - Mahatma Gandhi
+  - B. R. Ambedkar
+  - Vallabhbhai Patel
+  - Indian Independence Act 1947
+  - Partition of India

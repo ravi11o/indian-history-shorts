@@ -1,0 +1,6 @@
+requests>=2.31
+PyYAML>=6.0
+Pillow>=10.3
+edge-tts>=7.0
+google-api-python-client>=2.130
+google-auth>=2.29

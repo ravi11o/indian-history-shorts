@@ -1,0 +1,46 @@
+# ---------------------------------------------------------------
+# Indian History Shorts bot – settings
+# Change `language` to "en" to switch the whole channel to English.
+# ---------------------------------------------------------------
+language: hi                 # hi = Hindi, en = English
+timezone: Asia/Kolkata       # publish times are random within a day in this zone
+min_lead_minutes: 60         # never schedule a video sooner than this from "now"
+review_mode: approve         # approve = goes live ONLY after you comment /approve on its GitHub issue
+                             # auto    = goes live automatically unless you comment /reject
+
+tts:
+  speed: 1.2                 # narration speed (1.1 – 1.25); captions & animation follow the audio length
+  engine: gemini             # gemini (natural, uses GEMINI_API_KEY) or edge; edge is always the fallback
+  gemini_models: [gemini-3.1-flash-tts-preview, gemini-2.5-flash-preview-tts]
+  gemini_voice: Charon       # other good narrators: Orus, Sadaltager, Kore (female), Aoede (female)
+  gemini_style: >-
+    Read the following aloud in natural, fluent {language} like a warm, engaging storyteller narrating a
+    history documentary for YouTube Shorts. Conversational and expressive, with a curious tone for the
+    opening question, slight pauses at commas, and a confident finish. Read the text exactly as written.
+  edge_voices:               # fallback voices (free, via edge-tts)
+    hi: hi-IN-MadhurNeural
+    en: en-IN-PrabhatNeural
+  edge_rate: "+0%"
+
+duration:
+  min_seconds: 20
+  max_seconds: 40
+
+video:
+  width: 1080
+  height: 1920
+  fps: 30
+  music_volume: 0.10         # background music (drop .mp3 files in assets/music/)
+
+llm:
+  order: [gemini, groq]      # tried in this order; groq only used if GROQ_API_KEY is set
+  gemini_model: gemini-flash-latest
+  groq_model: llama-3.3-70b-versatile
+
+youtube:
+  category_id: "27"          # Education
+  contains_synthetic_media: true   # AI voice -> YouTube "altered or synthetic content" label
+  tags: [Indian History, भारतीय इतिहास, History Facts, Shorts, India, Itihas]
+
+wikipedia:
+  max_attempts: 8            # passages tried per run before giving up
