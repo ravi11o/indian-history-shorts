@@ -34,7 +34,7 @@ def _utc(dt: datetime) -> str:
 
 
 def upload(video: Path, title: str, description: str, tags: list[str], publish_at: datetime | None,
-           cfg: dict, lang: str) -> str:
+           cfg: dict, lang: str, localizations: dict | None = None) -> str:
     """Upload as private. With publish_at, YouTube makes it public at that time; without, it stays private."""
     yt = _client()
     body = {
@@ -54,8 +54,13 @@ def upload(video: Path, title: str, description: str, tags: list[str], publish_a
     }
     if publish_at:
         body["status"]["publishAt"] = _utc(publish_at)
+    parts = "snippet,status"
+    if localizations:
+        body["localizations"] = {k: {"title": _clean(v["title"])[:100], "description": _clean(v["description"])[:4900]}
+                                 for k, v in localizations.items() if k != lang}
+        parts += ",localizations"
     media = MediaFileUpload(str(video), mimetype="video/mp4", chunksize=8 * 1024 * 1024, resumable=True)
-    req = yt.videos().insert(part="snippet,status", body=body, media_body=media)
+    req = yt.videos().insert(part=parts, body=body, media_body=media)
     resp = None
     while resp is None:
         status, resp = req.next_chunk()
@@ -93,6 +98,26 @@ def schedule(video_id: str, publish_at: datetime, cfg: dict) -> None:
              resp.get("status", {}).get("publishAt"))
     if not resp.get("status", {}).get("publishAt"):
         raise RuntimeError("YouTube did not accept the publish time (project may be unverified – see README 'Audit').")
+
+
+def add_to_playlist(video_id: str, playlist_title: str, description: str = "") -> None:
+    """Add the video to a public playlist with this title, creating the playlist if needed."""
+    yt = _client()
+    pid, page = None, None
+    while pid is None:
+        resp = yt.playlists().list(part="snippet", mine=True, maxResults=50, pageToken=page).execute()
+        pid = next((p["id"] for p in resp.get("items", []) if p["snippet"]["title"] == playlist_title), None)
+        page = resp.get("nextPageToken")
+        if not page:
+            break
+    if pid is None:
+        pid = yt.playlists().insert(part="snippet,status", body={
+            "snippet": {"title": _clean(playlist_title)[:150], "description": _clean(description)[:4900]},
+            "status": {"privacyStatus": "public"}}).execute()["id"]
+        log.info("Created playlist '%s'", playlist_title)
+    yt.playlistItems().insert(part="snippet", body={
+        "snippet": {"playlistId": pid, "resourceId": {"kind": "youtube#video", "videoId": video_id}}}).execute()
+    log.info("Added %s to playlist '%s'", video_id, playlist_title)
 
 
 def delete(video_id: str) -> None:

@@ -51,6 +51,8 @@ class Fact:
     passage_hash: str
     image_titles: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)   # AI fact-checker notes, shown in the review issue
+    title_en: str = ""                                   # English title (search + English localization)
+    search_tags: list[str] = field(default_factory=list) # phrases people type into YouTube search
 
     @property
     def permalink(self) -> str:
@@ -156,11 +158,16 @@ Write in {language}:
   "यह इतिहास का महत्वपूर्ण हिस्सा है", "इतिहास के पन्नों में…", "यह बहुत रोचक है" or "history has many interesting aspects".
 - "captions": 3 to 5 short on-screen lines (each max 38 characters) summarising the narration in order.
 - "year_label": the year/period the fact belongs to, as written in the quote (e.g. "1526" or "3rd century BCE"); translate words into {language} but keep the digits. Empty string if none.
-- "hashtags": 4-6 hashtags (without #), mixing {language} and English.
+- "hashtags": 3 hashtags (without #, no spaces) specific to this fact, e.g. "Vivekananda", "शिकागो_भाषण".
+- "title_en": the same title in English, max 55 characters, using the words people would search for
+  (names, places, years), e.g. "Vivekananda's Chicago Speech, 1893".
+- "search_tags": 8-12 short search phrases people actually type on YouTube about this fact, mixing Hindi (Devanagari),
+  English and Hinglish, including common alternative spellings (e.g. "vivekananda chicago speech",
+  "विवेकानंद शिकागो भाषण", "swami vivekanand speech in hindi").
 Also give "image_query": 2-5 English keywords naming the main PERSON, PLACE, MONUMENT or EVENT of the fact (e.g. "Raja Ram Mohan Roy", "Battle of Plassey", "Qutb Minar") – used to find portraits, paintings, maps or photos.
 
 Return ONLY JSON:
-{{"usable": true, "interest": 8, "quote": "...", "title": "...", "narration": "...", "captions": ["..."], "year_label": "...", "hashtags": ["..."], "image_query": "..."}}
+{{"usable": true, "interest": 8, "quote": "...", "title": "...", "title_en": "...", "search_tags": ["..."], "narration": "...", "captions": ["..."], "year_label": "...", "hashtags": ["..."], "image_query": "..."}}
 
 PASSAGE:
 \"\"\"{passage}\"\"\"
@@ -287,8 +294,10 @@ def pick_fact(cfg: dict, used_hashes: set[str], rng: random.Random, shorter: boo
             year_label=data.get("year_label", ""), title=data["title"].strip(),
             narration=data["narration"].strip(),
             captions=[c.strip() for c in data["captions"] if c.strip()][:5],
-            hashtags=[h.lstrip("#").replace(" ", "") for h in data.get("hashtags", [])][:6],
+            hashtags=[h.lstrip("#").replace(" ", "_") for h in data.get("hashtags", [])][:3],
             image_query=data.get("image_query", art["title"]),
             passage_hash=ph, image_titles=art["images"], warnings=warnings,
+            title_en=re.sub(r"[<>]", "", data.get("title_en", "")).strip()[:60],
+            search_tags=[t.strip() for t in data.get("search_tags", []) if t.strip()][:12],
         )
     raise RuntimeError("Could not find a verifiable fact this run (all attempts rejected).")

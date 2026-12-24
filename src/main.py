@@ -27,20 +27,47 @@ LEAD, TAIL = 0.4, 1.4  # must match render.py
 ACTIVE = ("pending", "scheduled")
 
 
-def random_publish_time(day: date, tz: ZoneInfo, min_lead_min: int, rng: random.Random) -> datetime | None:
-    """Random moment on `day` (local time), at least min_lead_min from now. None if the day is over."""
+def random_publish_time(day: date, tz: ZoneInfo, min_lead_min: int, rng: random.Random,
+                        window: tuple[str, str] = ("00:00", "23:45")) -> datetime | None:
+    """Random moment on `day` within the publish window (local time), at least min_lead_min from now."""
     now = datetime.now(tz)
-    start = max(datetime.combine(day, time(0, 0), tz), now + timedelta(minutes=min_lead_min))
-    end = datetime.combine(day, time(23, 45), tz)
+    w_start, w_end = (time.fromisoformat(x) for x in window)
+    start = max(datetime.combine(day, w_start, tz), now + timedelta(minutes=min_lead_min))
+    end = datetime.combine(day, w_end, tz)
     if start >= end:
         return None
     return start + timedelta(seconds=rng.uniform(0, (end - start).total_seconds()))
 
 
+GENERIC_HASHTAGS = {"hi": ["Shorts", "IndianHistory"], "en": ["Shorts", "IndianHistory"]}
+
+
+def youtube_title(fact: Fact) -> str:
+    t = fact.title.strip()
+    if fact.title_en and len(t) + 3 + len(fact.title_en) <= 100:
+        t = f"{t} | {fact.title_en}"
+    return t[:100]
+
+
+def hashtags_for(fact: Fact, lang: str) -> list[str]:
+    """3-5 hashtags in total (YouTube ignores all of them if there are more than 15)."""
+    return list(dict.fromkeys([*GENERIC_HASHTAGS[lang], *fact.hashtags]))[:5]
+
+
+def build_tags(fact: Fact, cfg: dict) -> list[str]:
+    tags, total = [], 0
+    for t in [*fact.search_tags, fact.article, fact.title_en, *cfg["youtube"]["tags"]]:
+        t = t.replace("<", "").replace(">", "").strip()
+        if t and t.lower() not in {x.lower() for x in tags} and total + len(t) + 3 <= 480:
+            tags.append(t)
+            total += len(t) + 3   # YouTube counts quotes/commas toward its 500-char limit
+    return tags
+
+
 def build_description(fact: Fact, images, lang: str) -> str:
     src_label = "स्रोत / Source" if lang == "hi" else "Source"
     img_label = "चित्र / Images" if lang == "hi" else "Images"
-    lines = [fact.narration, "",
+    lines = [fact.title + (f" | {fact.title_en}" if fact.title_en else ""), "", fact.narration, "",
              f"📖 {src_label} – Wikipedia: “{fact.article}” (revision {fact.revid})",
              fact.permalink, f"Quote: “{fact.quote}”", ""]
     if images:
@@ -48,8 +75,15 @@ def build_description(fact: Fact, images, lang: str) -> str:
         lines += [f"• {i.file.removeprefix('File:')} – {i.artist} ({i.license}) {i.page}" for i in images]
         lines.append("")
     lines.append("Text adapted from Wikipedia (CC BY-SA 4.0). Voice-over is AI-generated.")
-    lines.append(" ".join(f"#{h}" for h in ["Shorts", *fact.hashtags]))
+    lines.append(" ".join(f"#{h}" for h in hashtags_for(fact, lang)))
     return "\n".join(lines)
+
+
+def english_description(fact: Fact) -> str:
+    return "\n".join([fact.title_en, "", f"Source – Wikipedia: “{fact.article}” (revision {fact.revid})",
+                      fact.permalink, f"“{fact.quote}”", "",
+                      "Text adapted from Wikipedia (CC BY-SA 4.0). Voice-over is AI-generated.",
+                      "#Shorts #IndianHistory"])
 
 
 def issue_body(fact: Fact, video_id: str | None, target: date, publish_at: datetime | None, images) -> str:
@@ -98,7 +132,7 @@ Source: [{fact.article} (revision {fact.revid})]({fact.permalink}) – Ctrl+F th
 """
 
 
-def run(target: date | None, no_upload: bool, force: bool = False) -> None:
+def run(target: date | None, no_upload: bool, force: bool = False) -> int | None:
     cfg = load_config()
     lang = cfg["language"]
     check_text_shaping(lang)
@@ -107,7 +141,7 @@ def run(target: date | None, no_upload: bool, force: bool = False) -> None:
     history = load_history()
     if not force and not no_upload and any(h["date"] == str(target) and h["status"] in ACTIVE for h in history):
         log.info("A video already exists for %s – nothing to do.", target)
-        return
+        return None
 
     rng = random.Random()
     work = OUT / str(target)
@@ -144,12 +178,15 @@ def run(target: date | None, no_upload: bool, force: bool = False) -> None:
            audio_dur=dur, out=video, cfg=cfg, lang=lang, seed=rng.randint(0, 10**6))
 
     auto = cfg.get("review_mode", "approve") == "auto"
-    publish_at = random_publish_time(target, tz, cfg["min_lead_minutes"], rng) if auto else None
+    window = tuple(cfg.get("publish_window", ["00:00", "23:45"]))
+    publish_at = random_publish_time(target, tz, cfg["min_lead_minutes"], rng, window) if auto else None
     if auto and publish_at is None:
         raise SystemExit(f"No time left on {target} to schedule a video.")
-    title = f"{fact.title} #Shorts"
+    title = youtube_title(fact)
     desc = build_description(fact, images, lang)
-    tags = list(dict.fromkeys([*cfg["youtube"]["tags"], *fact.hashtags, fact.article]))
+    tags = build_tags(fact, cfg)
+    localizations = {"en": {"title": fact.title_en, "description": english_description(fact)}} \
+        if fact.title_en and lang != "en" else None
     (work / "metadata.json").write_text(json.dumps({
         "title": title, "description": desc, "tags": tags, "publish_at": publish_at.isoformat() if publish_at else None,
         "fact": {k: v for k, v in fact.__dict__.items() if k != "image_titles"},  # includes warnings
@@ -157,9 +194,16 @@ def run(target: date | None, no_upload: bool, force: bool = False) -> None:
 
     if no_upload:
         log.info("Dry run complete → %s", video)
-        return
+        return None
 
-    video_id = youtube.upload(video, title, desc, tags, publish_at, cfg, lang)
+    video_id = youtube.upload(video, title, desc, tags, publish_at, cfg, lang, localizations)
+    if cfg["youtube"].get("playlists", True):
+        try:
+            from .render import UI
+            pl = f"{UI[lang]['eras'].get(fact.era, fact.era)} | {UI['en']['eras'].get(fact.era, fact.era)}"
+            youtube.add_to_playlist(video_id, pl, f"Daily verified facts – {UI['en']['eras'].get(fact.era, '')}. Source: Wikipedia.")
+        except Exception as e:  # playlists are a bonus; never fail the run on them
+            log.warning("Playlist step failed: %s", e)
     issue = review.open_issue(f"Review {target}: {fact.title}", issue_body(fact, video_id, target, publish_at, images))
     history.append({
         "date": str(target), "status": "scheduled" if publish_at else "pending", "video_id": video_id,
@@ -167,6 +211,7 @@ def run(target: date | None, no_upload: bool, force: bool = False) -> None:
         "quote": fact.quote, "title": fact.title, "passage_hash": fact.passage_hash,
     })
     save_history(history)
+    return issue
 
 
 def approve(issue: int) -> None:
@@ -178,7 +223,8 @@ def approve(issue: int) -> None:
         return
     tz = ZoneInfo(cfg["timezone"])
     day = date.fromisoformat(entry["date"])
-    publish_at = random_publish_time(day, tz, cfg["min_lead_minutes"], random.Random())
+    publish_at = random_publish_time(day, tz, cfg["min_lead_minutes"], random.Random(),
+                                     tuple(cfg.get("publish_window", ["00:00", "23:45"])))
     if publish_at is None:
         entry["status"] = "expired"
         save_history(history)
@@ -209,7 +255,9 @@ def reject(issue: int) -> None:
     day = date.fromisoformat(entry["date"])
     tz = ZoneInfo(cfg["timezone"])
     if datetime.now(tz) + timedelta(minutes=cfg["min_lead_minutes"]) < datetime.combine(day, time(23, 45), tz):
-        run(day, no_upload=False)
+        new_issue = run(day, no_upload=False)
+        if new_issue:
+            review.comment(issue, f"➡️ Replacement ready for review: #{new_issue}")
     else:
         log.info("Too late to replace the video for %s.", day)
 

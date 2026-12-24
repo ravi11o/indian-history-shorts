@@ -5,6 +5,8 @@
 language: hi                 # hi = Hindi, en = English
 timezone: Asia/Kolkata       # publish times are random within a day in this zone
 min_lead_minutes: 60         # never schedule a video sooner than this from "now"
+publish_window: ["00:00", "23:45"]   # random publish time is picked inside this window (local time)
+                                     # tip: ["07:00", "22:30"] avoids posting while India sleeps
 review_mode: approve         # approve = goes live ONLY after you comment /approve on its GitHub issue
                              # auto    = goes live automatically unless you comment /reject
 
@@ -40,7 +42,8 @@ llm:
 youtube:
   category_id: "27"          # Education
   contains_synthetic_media: true   # AI voice -> YouTube "altered or synthetic content" label
-  tags: [Indian History, भारतीय इतिहास, History Facts, Shorts, India, Itihas]
+  tags: [Indian History, भारतीय इतिहास, History Facts in Hindi, इतिहास, Itihas, India]
+  playlists: true            # add each video to a per-category playlist (created automatically)
 
 checks:
   strict_fact_check: false   # true = reject scripts the AI checker flags; false = only warn in the review issue
