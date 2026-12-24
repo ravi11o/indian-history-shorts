@@ -1,4 +1,4 @@
-name: Review command (/approve or /reject)
+name: Review command (/approve, /reject or /publish)
 
 on:
   issue_comment:
@@ -19,7 +19,7 @@ jobs:
       !github.event.issue.pull_request &&
       contains(github.event.issue.labels.*.name, 'review') &&
       github.event.comment.user.login == github.repository_owner &&
-      (startsWith(github.event.comment.body, '/approve') || startsWith(github.event.comment.body, '/reject'))
+      (startsWith(github.event.comment.body, '/approve') || startsWith(github.event.comment.body, '/reject') || startsWith(github.event.comment.body, '/publish'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -44,6 +44,7 @@ jobs:
           case "$COMMENT" in
             /approve*) python -m src.main approve --issue "$ISSUE" ;;
             /reject*)  python -m src.main reject  --issue "$ISSUE" ;;
+            /publish*) python -m src.main publish --issue "$ISSUE" ;;
           esac
       - name: Save history
         if: always()

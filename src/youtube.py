@@ -100,6 +100,29 @@ def schedule(video_id: str, publish_at: datetime, cfg: dict) -> None:
         raise RuntimeError("YouTube did not accept the publish time (project may be unverified – see README 'Audit').")
 
 
+def publish_now(video_id: str, cfg: dict) -> str:
+    """Make a video public immediately (clears any scheduled publish time). Returns the new privacy status."""
+    yt = _client()
+    items = yt.videos().list(part="status", id=video_id).execute().get("items", [])
+    if not items:
+        raise RuntimeError(f"Video {video_id} not found on YouTube")
+    cur = items[0]["status"]
+    status = {
+        "privacyStatus": "public",
+        "selfDeclaredMadeForKids": False,
+        "containsSyntheticMedia": bool(cfg["youtube"]["contains_synthetic_media"]),
+        "embeddable": cur.get("embeddable", True),
+        "license": cur.get("license", "youtube"),
+        "publicStatsViewable": cur.get("publicStatsViewable", True),
+    }
+    resp = yt.videos().update(part="status", body={"id": video_id, "status": status}).execute()
+    privacy = resp.get("status", {}).get("privacyStatus")
+    log.info("Publish now %s -> privacy=%s", video_id, privacy)
+    if privacy != "public":
+        raise RuntimeError(f"YouTube kept the video '{privacy}' – the API project may be unverified (see README 'Audit').")
+    return privacy
+
+
 def add_to_playlist(video_id: str, playlist_title: str, description: str = "") -> None:
     """Add the video to a public playlist with this title, creating the playlist if needed."""
     yt = _client()

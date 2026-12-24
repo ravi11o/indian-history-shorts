@@ -101,7 +101,8 @@ def issue_body(fact: Fact, video_id: str | None, target: date, publish_at: datet
         head = f"**Goes live automatically: {publish_at:%a %d %b %Y, %I:%M %p %Z}**"
         foot = ("✅ Looks right? Nothing to do – it publishes automatically at the time above "
                 "(or comment **`/approve`** to confirm).\n"
-                "❌ Comment **`/reject`** before then → this video is deleted and a replacement is generated for the same day.")
+                "❌ Comment **`/reject`** before then → this video is deleted and a replacement is generated for the same day.\n"
+                "🚀 Comment **`/publish`** → it goes public right now.")
     else:
         head = f"**⏳ Waiting for your approval – planned for {target:%a %d %b %Y}**"
         foot = ("✅ Comment **`/approve`** after checking the quote → it is scheduled for a random time on that day.\n"
@@ -244,6 +245,24 @@ def approve(issue: int) -> None:
     review.comment_and_close(issue, f"✅ Approved – goes live **{publish_at:%a %d %b %Y, %I:%M %p %Z}**.", "approved")
 
 
+def publish_now(issue: int) -> None:
+    history = load_history()
+    entry = next((h for h in history if h.get("issue") == issue and h["status"] in ACTIVE), None)
+    if not entry:
+        log.info("No pending/scheduled video for issue #%s", issue)
+        return
+    cfg = load_config()
+    try:
+        youtube.publish_now(entry["video_id"], cfg)
+    except Exception as e:
+        review.comment(issue, f"⚠️ Could not publish: {e}")
+        raise
+    entry["status"] = "published"
+    entry["publish_at"] = datetime.now(ZoneInfo(cfg["timezone"])).isoformat()
+    save_history(history)
+    review.comment_and_close(issue, f"📺 Published now: https://youtu.be/{entry['video_id']}", "published")
+
+
 def sweep() -> None:
     """Default-approve undecided videos and tidy up issues of videos that are already live."""
     cfg = load_config()
@@ -317,13 +336,15 @@ def main() -> None:
     r.add_argument("--date", type=date.fromisoformat)
     r.add_argument("--no-upload", action="store_true")
     r.add_argument("--force", action="store_true")
-    for name in ("approve", "reject"):
+    for name in ("approve", "reject", "publish"):
         sub.add_parser(name).add_argument("--issue", type=int, required=True)
     a = p.parse_args()
     if a.cmd == "run":
         run(a.date, a.no_upload, a.force)
     elif a.cmd == "approve":
         approve(a.issue)
+    elif a.cmd == "publish":
+        publish_now(a.issue)
     else:
         reject(a.issue)
 
