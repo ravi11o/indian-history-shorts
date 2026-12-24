@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import html
 import re
+from urllib.parse import urlparse
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -124,7 +125,7 @@ def find_images(article_images: list[str], query: str, out_dir: Path, want: int 
         try:
             r = s.get(c["thumb"], timeout=60)
             r.raise_for_status()
-            path = out_dir / f"img{len(imgs)}{Path(c['thumb']).suffix.split('?')[0] or '.jpg'}"
+            path = out_dir / f"img{len(imgs)}{Path(urlparse(c['thumb']).path).suffix or '.jpg'}"
             path.write_bytes(r.content)
             imgs.append(Img(c["file"], path, c["page"], c["artist"], c["license"]))
         except Exception as e:
