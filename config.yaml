@@ -7,8 +7,8 @@ timezone: Asia/Kolkata       # publish times are random within a day in this zon
 min_lead_minutes: 60         # never schedule a video sooner than this from "now"
 publish_window: ["00:00", "23:45"]   # random publish time is picked inside this window (local time)
                                      # tip: ["07:00", "22:30"] avoids posting while India sleeps
-review_mode: approve         # approve = goes live ONLY after you comment /approve on its GitHub issue
-                             # auto    = goes live automatically unless you comment /reject
+review_mode: auto            # auto    = scheduled at upload; goes live unless you comment /reject (default)
+                             # approve = goes live ONLY after you comment /approve on its GitHub issue
 
 tts:
   speed: 1.2                 # narration speed (1.1 – 1.25); captions & animation follow the audio length

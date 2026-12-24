@@ -99,8 +99,9 @@ def issue_body(fact: Fact, video_id: str | None, target: date, publish_at: datet
     imgs = "\n".join(f"- [{i.file}]({i.page}) – {i.artist} ({i.license})" for i in images) or "- (none – gradient background)"
     if publish_at:
         head = f"**Goes live automatically: {publish_at:%a %d %b %Y, %I:%M %p %Z}**"
-        foot = ("✅ Nothing to do if it looks right – it publishes automatically.\n"
-                "❌ Comment **`/reject`** to delete this video and generate a replacement for the same day.")
+        foot = ("✅ Looks right? Nothing to do – it publishes automatically at the time above "
+                "(or comment **`/approve`** to confirm).\n"
+                "❌ Comment **`/reject`** before then → this video is deleted and a replacement is generated for the same day.")
     else:
         head = f"**⏳ Waiting for your approval – planned for {target:%a %d %b %Y}**"
         foot = ("✅ Comment **`/approve`** after checking the quote → it is scheduled for a random time on that day.\n"
@@ -138,8 +139,10 @@ def run(target: date | None, no_upload: bool, force: bool = False) -> int | None
     check_text_shaping(lang)
     tz = ZoneInfo(cfg["timezone"])
     target = target or (datetime.now(tz).date() + timedelta(days=1))
+    if not no_upload:
+        sweep()
     history = load_history()
-    if not force and not no_upload and any(h["date"] == str(target) and h["status"] in ACTIVE for h in history):
+    if not force and not no_upload and any(h["date"] == str(target) and h["status"] in ACTIVE + ("published",) for h in history):
         log.info("A video already exists for %s – nothing to do.", target)
         return None
 
@@ -217,9 +220,13 @@ def run(target: date | None, no_upload: bool, force: bool = False) -> int | None
 def approve(issue: int) -> None:
     cfg = load_config()
     history = load_history()
-    entry = next((h for h in history if h.get("issue") == issue and h["status"] == "pending"), None)
+    entry = next((h for h in history if h.get("issue") == issue and h["status"] in ACTIVE), None)
     if not entry:
         log.info("No video waiting for approval on issue #%s", issue)
+        return
+    if entry["status"] == "scheduled":
+        when = datetime.fromisoformat(entry["publish_at"])
+        review.comment_and_close(issue, f"✅ Confirmed – goes live **{when:%a %d %b %Y, %I:%M %p %Z}**.", "approved")
         return
     tz = ZoneInfo(cfg["timezone"])
     day = date.fromisoformat(entry["date"])
@@ -235,6 +242,47 @@ def approve(issue: int) -> None:
     entry["status"], entry["publish_at"] = "scheduled", publish_at.isoformat()
     save_history(history)
     review.comment_and_close(issue, f"✅ Approved – goes live **{publish_at:%a %d %b %Y, %I:%M %p %Z}**.", "approved")
+
+
+def sweep() -> None:
+    """Default-approve undecided videos and tidy up issues of videos that are already live."""
+    cfg = load_config()
+    tz = ZoneInfo(cfg["timezone"])
+    now = datetime.now(tz)
+    history = load_history()
+    window = tuple(cfg.get("publish_window", ["00:00", "23:45"]))
+    changed = False
+    for h in history:
+        day = date.fromisoformat(h["date"])
+        if h["status"] == "pending" and cfg.get("review_mode", "auto") == "auto":
+            publish_at = random_publish_time(day, tz, cfg["min_lead_minutes"], random.Random(), window)
+            if publish_at is None:
+                if day < now.date():
+                    h["status"] = "expired"
+                    changed = True
+                    if h.get("issue"):
+                        review.comment_and_close(h["issue"], "⌛ Its day has passed – the video stays private.", "expired")
+                continue
+            try:
+                youtube.schedule(h["video_id"], publish_at, cfg)
+            except Exception as e:
+                log.warning("Could not auto-schedule %s: %s", h["video_id"], e)
+                continue
+            h["status"], h["publish_at"] = "scheduled", publish_at.isoformat()
+            changed = True
+            if h.get("issue"):
+                review.comment(h["issue"], f"⏰ No decision yet – **auto-approved**: goes live **{publish_at:%a %d %b %Y, %I:%M %p %Z}**.\n"
+                                           "Comment `/reject` before then to cancel it and get a replacement.")
+        elif h["status"] == "scheduled" and h.get("publish_at") and datetime.fromisoformat(h["publish_at"]) < now:
+            h["status"] = "published"
+            changed = True
+            if h.get("issue"):
+                try:
+                    review.comment_and_close(h["issue"], f"📺 Published: https://youtu.be/{h['video_id']}", "published")
+                except Exception as e:   # issue may already be closed by /approve
+                    log.info("Issue #%s not updated: %s", h["issue"], e)
+    if changed:
+        save_history(history)
 
 
 def reject(issue: int) -> None:
