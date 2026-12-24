@@ -53,6 +53,7 @@ class Fact:
     warnings: list[str] = field(default_factory=list)   # AI fact-checker notes, shown in the review issue
     title_en: str = ""                                   # English title (search + English localization)
     search_tags: list[str] = field(default_factory=list) # phrases people type into YouTube search
+    subtitles_en: list[str] = field(default_factory=list) # English translation of the narration, sentence by sentence
 
     @property
     def permalink(self) -> str:
@@ -153,21 +154,26 @@ STRICT RULES:
 - "interest": rate 1-10 how surprising/engaging this fact is for a general Indian YouTube audience. Be strict.
 
 Write in {language}:
-- "title": catchy but accurate, max 60 characters, no emojis.
+- "title": a curiosity hook, max 60 characters, no emojis. Whenever the quote has a striking number, duration, distance,
+  size or "first", lead with it (e.g. "सिर्फ़ 6 हफ़्तों में…", "120 सैनिक, 2000 दुश्मन…", "1000 साल पुराना मंदिर…").
+  It must stay 100% accurate to the quote – a hook, not clickbait.
 - "narration": {words} words, spoken voice-over. Begin with a short hook (a question or surprising statement). End with one short line that adds meaning to THIS specific fact. Never end with generic filler such as
   "यह इतिहास का महत्वपूर्ण हिस्सा है", "इतिहास के पन्नों में…", "यह बहुत रोचक है" or "history has many interesting aspects".
 - "captions": 3 to 5 short on-screen lines (each max 38 characters) summarising the narration in order.
 - "year_label": the year/period the fact belongs to, as written in the quote (e.g. "1526" or "3rd century BCE"); translate words into {language} but keep the digits. Empty string if none.
 - "hashtags": 3 hashtags (without #, no spaces) specific to this fact, e.g. "Vivekananda", "शिकागो_भाषण".
-- "title_en": the same title in English, max 55 characters, using the words people would search for
-  (names, places, years), e.g. "Vivekananda's Chicago Speech, 1893".
+- "title_en": English title, max 55 characters, in the proven Shorts pattern "How/Why … in Just N …" or
+  "The … That …", with searchable names/places/years, e.g. "How 120 Soldiers Held Longewala Overnight",
+  "The 1893 Speech That Made the World Listen". Same accuracy rule.
+- "subtitles_en": the narration translated into simple, natural English, as a list with ONE entry per narration
+  sentence, in the same order (used as on-screen English subtitles; each entry max 110 characters).
 - "search_tags": 8-12 short search phrases people actually type on YouTube about this fact, mixing Hindi (Devanagari),
   English and Hinglish, including common alternative spellings (e.g. "vivekananda chicago speech",
   "विवेकानंद शिकागो भाषण", "swami vivekanand speech in hindi").
 Also give "image_query": 2-5 English keywords naming the main PERSON, PLACE, MONUMENT or EVENT of the fact (e.g. "Raja Ram Mohan Roy", "Battle of Plassey", "Qutb Minar") – used to find portraits, paintings, maps or photos.
 
 Return ONLY JSON:
-{{"usable": true, "interest": 8, "quote": "...", "title": "...", "title_en": "...", "search_tags": ["..."], "narration": "...", "captions": ["..."], "year_label": "...", "hashtags": ["..."], "image_query": "..."}}
+{{"usable": true, "interest": 8, "quote": "...", "title": "...", "title_en": "...", "subtitles_en": ["..."], "search_tags": ["..."], "narration": "...", "captions": ["..."], "year_label": "...", "hashtags": ["..."], "image_query": "..."}}
 
 PASSAGE:
 \"\"\"{passage}\"\"\"
@@ -186,6 +192,8 @@ SOURCE: \"\"\"{quote}\"\"\"
 SCRIPT title: {fact['title']}
 SCRIPT narration: {fact['narration']}
 SCRIPT captions: {fact['captions']}
+SCRIPT English title: {fact.get('title_en', '')}
+SCRIPT English subtitles: {fact.get('subtitles_en', [])}
 
 Return ONLY JSON: {{"claims": [{{"claim": "...", "supported": true}}], "supported": true or false, "problems": ["unsupported claims"]}}
 "supported" must be false if ANY claim is unsupported."""
@@ -268,7 +276,11 @@ def pick_fact(cfg: dict, used_hashes: set[str], rng: random.Random, shorter: boo
         if len(quote) < 40 or norm(quote) not in norm(art["text"]):
             log.info("  rejected: quote not found verbatim in article")
             continue
-        script_text = " ".join([data["title"], data["narration"], " ".join(data["captions"]), data.get("year_label", "")])
+        subs = [s.strip() for s in data.get("subtitles_en", []) if isinstance(s, str) and s.strip()]
+        subs = [s for s in subs if not re.search(r"[\u0900-\u097F]", s)]   # must be English
+        data["subtitles_en"] = subs
+        script_text = " ".join([data["title"], data.get("title_en", ""), data["narration"], " ".join(data["captions"]),
+                                " ".join(subs), data.get("year_label", "")])
         extra_numbers = numbers_in(script_text) - numbers_in(quote)
         if extra_numbers:
             log.info("  rejected: numbers not in quote: %s", extra_numbers)
@@ -299,5 +311,6 @@ def pick_fact(cfg: dict, used_hashes: set[str], rng: random.Random, shorter: boo
             passage_hash=ph, image_titles=art["images"], warnings=warnings,
             title_en=re.sub(r"[<>]", "", data.get("title_en", "")).strip()[:60],
             search_tags=[t.strip() for t in data.get("search_tags", []) if t.strip()][:12],
+            subtitles_en=[s[:140] for s in data.get("subtitles_en", [])][:12],
         )
     raise RuntimeError("Could not find a verifiable fact this run (all attempts rejected).")

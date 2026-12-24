@@ -127,9 +127,14 @@ def _ease(t: float) -> float:
     return 0.5 - 0.5 * math.cos(math.pi * max(0.0, min(1.0, t)))
 
 
+def _subtitle_box(text: str, max_w: int) -> Image.Image:
+    """Small English subtitle strip: white text on a soft dark band."""
+    return _text_box(text, 40, max_w, fill=(255, 255, 255), box=(0, 0, 0, 150), accent=(0, 0, 0), pad=18)
+
+
 def render(*, images: list[Path], title: str, captions: list[str], year_label: str, era: str,
            article: str, narration_audio: Path, audio_dur: float, out: Path, cfg: dict,
-           lang: str, seed: int) -> float:
+           lang: str, seed: int, subtitles: list[str] | None = None) -> float:
     check_text_shaping(lang)
     ui = UI[lang]
     W, H, FPS = cfg["video"]["width"], cfg["video"]["height"], cfg["video"]["fps"]
@@ -178,6 +183,15 @@ def render(*, images: list[Path], title: str, captions: list[str], year_label: s
         d_ = audio_dur * w / sum(weights)
         cap_times.append((t0, t0 + d_))
         t0 += d_
+    # English subtitles: one per narration sentence, timed by sentence length across the voice-over
+    subtitles = subtitles or []
+    sub_imgs = [_subtitle_box(s, int(W * 0.9)) for s in subtitles]
+    sub_times, t0 = [], lead
+    sw = [max(len(s), 10) for s in subtitles]
+    for w in sw:
+        d_ = audio_dur * w / sum(sw)
+        sub_times.append((t0, t0 + d_))
+        t0 += d_
 
     def place(frame: Image.Image, ov: Image.Image, cx: int, cy: int, alpha: float, rise: int = 30):
         if alpha <= 0:
@@ -212,6 +226,8 @@ def render(*, images: list[Path], title: str, captions: list[str], year_label: s
         place(frame, title_img, W // 2, int(H * 0.27), fade(t, 0.0, 2.6, 0.35))
         for img, (a, b) in zip(cap_imgs, cap_times):
             place(frame, img, W // 2, int(H * 0.72), fade(t, a, b))
+        for img, (a, b) in zip(sub_imgs, sub_times):
+            place(frame, img, W // 2, int(H * 0.85), fade(t, a, b, 0.12), rise=0)
         ImageDraw.Draw(frame).rectangle([0, 0, int(W * t / total), 9], fill=SAFFRON + (255,))
         proc.stdin.write(frame.convert("RGB").tobytes())
     proc.stdin.close()

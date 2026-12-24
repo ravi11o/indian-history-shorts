@@ -80,7 +80,8 @@ def build_description(fact: Fact, images, lang: str) -> str:
 
 
 def english_description(fact: Fact) -> str:
-    return "\n".join([fact.title_en, "", f"Source – Wikipedia: “{fact.article}” (revision {fact.revid})",
+    return "\n".join([fact.title_en, "", " ".join(fact.subtitles_en), "",
+                      f"Source – Wikipedia: “{fact.article}” (revision {fact.revid})",
                       fact.permalink, f"“{fact.quote}”", "",
                       "Text adapted from Wikipedia (CC BY-SA 4.0). Voice-over is AI-generated.",
                       "#Shorts #IndianHistory"])
@@ -90,6 +91,7 @@ def issue_body(fact: Fact, video_id: str | None, target: date, publish_at: datet
     links = (f"▶️ Preview: https://youtu.be/{video_id}  ·  ✏️ Studio: https://studio.youtube.com/video/{video_id}/edit"
              if video_id else "_(dry run – not uploaded)_")
     caps = "\n".join(f"{n}. {c}" for n, c in enumerate(fact.captions, 1))
+    subs = "\n".join(f"- {x}" for x in fact.subtitles_en) or "- (none)"
     warn = ""
     if fact.warnings:
         warn = ("\n> [!WARNING]\n> **AI fact-checker: these points are NOT stated in the quote – check them before approving:**\n"
@@ -125,6 +127,11 @@ Source: [{fact.article} (revision {fact.revid})]({fact.permalink}) – Ctrl+F th
 
 **On-screen captions:**
 {caps}
+
+**English title:** {fact.title_en}
+
+**English subtitles:**
+{subs}
 
 ### Images
 {imgs}
@@ -179,7 +186,8 @@ def run(target: date | None, no_upload: bool, force: bool = False) -> int | None
     video = work / "video.mp4"
     render(images=[i.path for i in images], title=fact.title, captions=fact.captions,
            year_label=fact.year_label, era=fact.era, article=fact.article, narration_audio=audio,
-           audio_dur=dur, out=video, cfg=cfg, lang=lang, seed=rng.randint(0, 10**6))
+           audio_dur=dur, out=video, cfg=cfg, lang=lang, seed=rng.randint(0, 10**6),
+           subtitles=fact.subtitles_en if lang != "en" else None)
 
     auto = cfg.get("review_mode", "approve") == "auto"
     window = tuple(cfg.get("publish_window", ["00:00", "23:45"]))
