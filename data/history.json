@@ -25,7 +25,7 @@
   },
   {
     "date": "2026-12-25",
-    "status": "scheduled",
+    "status": "published",
     "video_id": "NLchDTJDH7s",
     "issue": 3,
     "publish_at": "2026-12-25T12:48:32.729172+05:30",
@@ -37,7 +37,7 @@
   },
   {
     "date": "2026-12-26",
-    "status": "scheduled",
+    "status": "published",
     "video_id": "4UIsR6m3F3M",
     "issue": 4,
     "publish_at": "2026-12-26T03:57:49.391134+05:30",
@@ -46,5 +46,17 @@
     "quote": "He repelled a Huna attack around 455 CE, but the expense of the wars drained the empire's resources and contributed to its decline.",
     "title": "455 ईस्वी में हूणों का हमला!",
     "passage_hash": "573f9699e82615c8"
+  },
+  {
+    "date": "2026-12-27",
+    "status": "scheduled",
+    "video_id": "1PMtZUJz6aY",
+    "issue": 5,
+    "publish_at": "2026-12-27T13:25:57.689486+05:30",
+    "article": "Chandragupta II",
+    "revid": 1389244824,
+    "quote": "Chandragupta assumed the titles Bhattaraka and Maharajadhiraja, and bore the epithet Apratiratha (\"having no equal or antagonist\"). The Supiya stone pillar inscription, issued during the reign of his descendant Skandagupta, also calls him \"Vikramaditya\".",
+    "title": "चंद्रगुप्त को क्यों मिला था अप्रतिरथ का खिताब?",
+    "passage_hash": "a2b0be86f57506c2"
   }
 ]
