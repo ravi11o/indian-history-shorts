@@ -49,7 +49,7 @@
   },
   {
     "date": "2026-12-27",
-    "status": "scheduled",
+    "status": "published",
     "video_id": "1PMtZUJz6aY",
     "issue": 5,
     "publish_at": "2026-12-27T13:25:57.689486+05:30",
@@ -70,5 +70,17 @@
     "quote": "Assakenoi of Massaga fought him under the command of their queen, Cleophis, with an army of 30,000 cavalry, 38,000 infantry, 30 elephants, and 7,000 mercenaries.",
     "title": "30,000 घुड़सवार: रानी क्लिओफिस की विशाल सेना",
     "passage_hash": "a413aa7e4a012369"
+  },
+  {
+    "date": "2026-12-29",
+    "status": "scheduled",
+    "video_id": "LF32GoYPuVI",
+    "issue": 7,
+    "publish_at": "2026-12-29T20:15:45.226221+05:30",
+    "article": "1988 Maldives coup attempt",
+    "revid": 1389834631,
+    "quote": "Rejaul Karim Laskar, a member of the then-ruling political party in India, Indian National Congress, stated that India's intervention in the attempted coup became necessary as in the absence of Indian intervention, external powers would have been tempted to intervene or even to establish bases in Maldives, which being in India's backyard would have been detrimental to India's national interest. India, therefore, intervened with \"Operation Cactus\".",
+    "title": "भारत का साहसी \"ऑपरेशन कैक्टस\" क्यों हुआ?",
+    "passage_hash": "17c19ef172b63714"
   }
 ]
