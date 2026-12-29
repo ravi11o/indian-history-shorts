@@ -73,7 +73,7 @@
   },
   {
     "date": "2026-12-29",
-    "status": "scheduled",
+    "status": "published",
     "video_id": "LF32GoYPuVI",
     "issue": 7,
     "publish_at": "2026-12-29T20:15:45.226221+05:30",
@@ -94,5 +94,17 @@
     "quote": "By 19 June, the IAF had deployed 20 aircraft including 8 Mi-17 helicopters, 10 Advanced Light Helicopters (ALH), One An-32 transport aircraft and one HS-748 Transport aircraft to carry out constant missions.",
     "title": "सिर्फ़ 19 जून तक 20 एयरक्राफ्ट हुए थे तैनात",
     "passage_hash": "6c60e675a3a0738a"
+  },
+  {
+    "date": "2026-12-31",
+    "status": "scheduled",
+    "video_id": "JFr8BcGMZsU",
+    "issue": 9,
+    "publish_at": "2026-12-31T06:02:45.824610+05:30",
+    "article": "1988 Maldives coup attempt",
+    "revid": 1389834631,
+    "quote": "The Indian paratroopers immediately secured the airfield, crossed over to Malé using commandeered boats and rescued President Gayoom. The paratroopers restored control of the capital to President Gayoom's government within hours.",
+    "title": "कुछ ही घंटों में पैराट्रूपर्स का बड़ा मिशन",
+    "passage_hash": "07278c189fb6e861"
   }
 ]
