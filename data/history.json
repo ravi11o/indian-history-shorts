@@ -61,7 +61,7 @@
   },
   {
     "date": "2026-12-28",
-    "status": "scheduled",
+    "status": "published",
     "video_id": "BCbOvY4Zgxo",
     "issue": 6,
     "publish_at": "2026-12-28T13:42:33.310610+05:30",
@@ -82,5 +82,17 @@
     "quote": "Rejaul Karim Laskar, a member of the then-ruling political party in India, Indian National Congress, stated that India's intervention in the attempted coup became necessary as in the absence of Indian intervention, external powers would have been tempted to intervene or even to establish bases in Maldives, which being in India's backyard would have been detrimental to India's national interest. India, therefore, intervened with \"Operation Cactus\".",
     "title": "भारत का साहसी \"ऑपरेशन कैक्टस\" क्यों हुआ?",
     "passage_hash": "17c19ef172b63714"
+  },
+  {
+    "date": "2026-12-30",
+    "status": "scheduled",
+    "video_id": "B6nJdvF8pSk",
+    "issue": 8,
+    "publish_at": "2026-12-30T06:43:59.832561+05:30",
+    "article": "Operation Rahat",
+    "revid": 1376748060,
+    "quote": "By 19 June, the IAF had deployed 20 aircraft including 8 Mi-17 helicopters, 10 Advanced Light Helicopters (ALH), One An-32 transport aircraft and one HS-748 Transport aircraft to carry out constant missions.",
+    "title": "सिर्फ़ 19 जून तक 20 एयरक्राफ्ट हुए थे तैनात",
+    "passage_hash": "6c60e675a3a0738a"
   }
 ]
