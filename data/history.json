@@ -109,7 +109,7 @@
   },
   {
     "date": "2027-01-01",
-    "status": "scheduled",
+    "status": "published",
     "video_id": "UcjidAIQuV8",
     "issue": 10,
     "publish_at": "2027-01-01T17:51:09.879744+05:30",
@@ -130,5 +130,17 @@
     "quote": "Volunteering at once and crawling forward through the wire to a flank, Sepoy Kamal Ram attacked the post single handed and shot the first machine-gunner; a second German tried to seize his weapon but Sepoy Kamal Ram killed him with the bayonet, and then shot a German officer who, appearing from the trench with his pistol, was about to fire. Sepoy Kamal Ram, still alone, at once went on to attack the second machine-gun post which was continuing to hold up the advance, and after shooting one machine-gunner, he threw a grenade and the remaining enemy surrendered.",
     "title": "अकेले सिपाही ने दुश्मन की दो मशीन-गन पोस्ट कैसे उड़ाईं?",
     "passage_hash": "044aa8e79fd8be41"
+  },
+  {
+    "date": "2027-01-03",
+    "status": "scheduled",
+    "video_id": "_xrJAfj1bUI",
+    "issue": 12,
+    "publish_at": "2027-01-03T19:37:03.938916+05:30",
+    "article": "Menander I",
+    "revid": 1393758721,
+    "quote": "Generous findings of coins testify to the prosperity and extent of his empire: (with finds as far as Britain) the finds of his coins are the most numerous and the most widespread of all the Indo-Greek kings.",
+    "title": "ब्रिटेन तक मिले इस इंडो-ग्रीक राजा के सिक्के",
+    "passage_hash": "cf8f58241800e48e"
   }
 ]
